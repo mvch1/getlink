@@ -51,7 +51,12 @@
     postcards: store.get('postcards', []),
     hunt: store.get('hunt', []),
     weather: store.get('weather', {}),
-    weatherError: false
+    weatherError: false,
+    news: store.get('news', {}),
+    newsCat: store.get('newsCat', 'sport'),
+    newsError: false,
+    readLater: store.get('readLater', []),
+    best: store.get('best', {})
   };
   const journey = Object.assign({ dir: 'out', speed: 'demo', elapsed: 0, fired: [] }, store.get('journey', {}));
   let running = false, loopId = null, lastTs = 0;
@@ -85,6 +90,7 @@
     store.set('lang', lang);
     root.classList.remove('lang-flip'); void root.offsetWidth; root.classList.add('lang-flip');
     renderAll();
+    refreshNews(); // les actualités suivent la langue (franceinfo / BBC)
   }
 
   /* ---------- Messages (toasts) ---------- */
@@ -116,14 +122,19 @@
     const pill = $('#netPill');
     pill.className = 'net-chip pill-' + n;
     pill.textContent = t('net_' + n);
+    pill.hidden = n === 'good'; // affiché seulement quand le réseau pose problème
     const bar = $('#netBar');
     bar.hidden = n === 'good';
     bar.className = 'net-banner net-bar-' + n;
     bar.textContent = n === 'good' ? '' : t('bar_' + n);
     if (n !== lastNet) {
       lastNet = n;
-      if (n === 'good') { flushPostcards(); refreshWeather(); }
+      if (n === 'good') {
+        flushPostcards(); refreshWeather(); refreshNews();
+        if (state.readLater.length) setTimeout(() => toastKey('news_ready', 'info', { n: state.readLater.length }), 1500);
+      }
       renderWeather();
+      renderNews();
     }
   }
   function setNet(level) { state.simNet = level; renderNet(); }
@@ -232,25 +243,85 @@
     done.forEach(i => { const ev = timeline()[i]; if (ev) { journey.fired.push(i); applyEvent(ev[1], true); } });
   }
 
-  // Place la navette sur la courbe du tunnel (France à gauche, Angleterre à droite)
-  function placeShuttle(ratio, out) {
-    const path = $('#trackPath');
-    if (!path.getTotalLength) return;
-    const len = path.getTotalLength();
-    const d = (out ? ratio : 1 - ratio) * len;
+  /* ---------- Carte : train à plusieurs voitures qui suit la courbe ---------- */
+  const STOPS = [[2, '🛂'], [5, '🌑'], [13, '🎲'], [17, '🎯'], [30, '☀️'], [35, '🏁']];
+  const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  // Position de l'avant du train sur la voie (sens aller), calée sur les portails du tunnel
+  function frontAt(min, len) {
+    const keys = [[0, 60], [TUNNEL_START, 98], [TUNNEL_END, len - 72], [TOTAL, len - 12]];
+    for (let i = 1; i < keys.length; i++) {
+      const [m0, d0] = keys[i - 1], [m1, d1] = keys[i];
+      if (min <= m1) return d0 + (d1 - d0) * ((min - m0) / (m1 - m0));
+    }
+    return len - 12;
+  }
+
+  function pointAndAngle(path, len, d) {
+    d = clampN(d, 0, len);
     const p = path.getPointAtLength(d);
-    const q = path.getPointAtLength(Math.min(len, d + 1));
-    const p0 = path.getPointAtLength(Math.max(0, d - 1));
-    const deg = Math.atan2(q.y - p0.y, q.x - p0.x) * 180 / Math.PI;
-    $('#shuttle').setAttribute('transform', `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)}) rotate(${deg.toFixed(1)})`);
-    const done = $('#trackDone');
-    done.style.strokeDasharray = out ? `${d} ${len}` : `0 ${d} ${len - d} ${len}`;
+    const a = path.getPointAtLength(clampN(d - 1, 0, len));
+    const b = path.getPointAtLength(clampN(d + 1, 0, len));
+    return { x: p.x, y: p.y, deg: Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI };
+  }
+
+  function placeTrain(min, out) {
+    const path = $('#trackPath');
+    if (!path || !path.getTotalLength) return;
+    const len = path.getTotalLength();
+    const front = frontAt(min, len);
+    let offset = 0;
+    $$('#train .car').forEach(car => {
+      const L = +car.dataset.len;
+      const center = front - offset - L / 2;   // distance en sens aller
+      offset += L + 1.6;
+      const pa = pointAndAngle(path, len, out ? center : len - center);
+      car.setAttribute('transform', `translate(${pa.x.toFixed(2)} ${pa.y.toFixed(2)}) rotate(${pa.deg.toFixed(1)}) scale(${out ? 1 : -1} 1)`);
+    });
+    const d = out ? front : len - front;
+    $('#trackDone').style.strokeDasharray = out ? `${d} ${len}` : `0 ${d} ${len - d} ${len}`;
+    renderMarkers(min, out, path, len);
+  }
+
+  // Repères d'étapes le long du trajet ; ceux déjà passés s'allument
+  function renderMarkers(min, out, path, len) {
+    const g = $('#markers');
+    if (g.dataset.dir !== journey.dir) {
+      g.dataset.dir = journey.dir;
+      g.innerHTML = STOPS.map(([m, ico]) => {
+        const f = frontAt(m, len) - (m === TOTAL ? 0 : 11);
+        const p = path.getPointAtLength(clampN(out ? f : len - f, 0, len));
+        const y = p.y - 15;
+        return `<g class="mk" data-m="${m}"><line x1="${p.x.toFixed(1)}" y1="${(y + 5).toFixed(1)}" x2="${p.x.toFixed(1)}" y2="${(p.y - 2).toFixed(1)}"/>
+          <circle cx="${p.x.toFixed(1)}" cy="${y.toFixed(1)}" r="6"/>
+          <text x="${p.x.toFixed(1)}" y="${(y + 2.4).toFixed(1)}" text-anchor="middle">${ico}</text></g>`;
+      }).join('');
+    }
+    $$('#markers .mk').forEach(mk => mk.classList.toggle('done', min >= +mk.dataset.m));
+  }
+
+  /* ---------- Logo SupNum : chargé s'il est présent dans img/ ---------- */
+  const LOGO_FILES = ['img/supnum.png', 'img/supnum.svg', 'img/supnum.jpg', 'img/supnum.jpeg', 'img/supnum.webp'];
+  function loadLogo(i = 0) {
+    if (i >= LOGO_FILES.length) return; // pas de fichier : le texte « SupNum » reste affiché
+    const im = new Image();
+    im.onload = () => {
+      const src = LOGO_FILES[i];
+      $$('.logo-img').forEach(el => el.setAttribute('href', src));
+      $$('.logo-html').forEach(el => { el.src = src; el.hidden = false; });
+      root.classList.add('has-logo');
+    };
+    im.onerror = () => loadLogo(i + 1);
+    im.src = LOGO_FILES[i];
   }
 
   function renderJourney() {
     const e = journey.elapsed, out = journey.dir === 'out';
     const ratio = e / TOTAL;
-    placeShuttle(ratio, out);
+    placeTrain(e, out);
+    const live = $('#live');
+    live.classList.toggle('back', !out);
+    $('#liveTag').textContent = (state.tunnel ? '🌑 ' : '☀️ ') + (running ? Math.round(state.tunnel ? 140 : 80) + ' km/h' : (e >= TOTAL ? '🏁' : '0 km/h'));
     $('#routeLine').textContent = (out ? 'Calais → Folkestone' : 'Folkestone → Calais') + ' · 35 min';
 
     let phase;
@@ -371,6 +442,131 @@
     }
   }
 
+  /* ---------- Actualités (vrais flux RSS, mis en cache pour le tunnel) ---------- */
+  const NEWS_FEEDS = {
+    fr: {
+      src: 'franceinfo',
+      sport: { rss: 'https://www.francetvinfo.fr/sports.rss', site: 'https://www.franceinfo.fr/sports/' },
+      politics: { rss: 'https://www.francetvinfo.fr/politique.rss', site: 'https://www.franceinfo.fr/politique/' }
+    },
+    en: {
+      src: 'BBC',
+      sport: { rss: 'https://feeds.bbci.co.uk/sport/rss.xml', site: 'https://www.bbc.co.uk/sport' },
+      politics: { rss: 'https://feeds.bbci.co.uk/news/politics/rss.xml', site: 'https://www.bbc.co.uk/news/politics' }
+    }
+  };
+  const isHttp = u => /^https?:\/\//i.test(u || '');
+  const stripHtml = html => new DOMParser().parseFromString(html || '', 'text/html').body.textContent.trim();
+
+  function timeAgo(ts) {
+    const rtf = new Intl.RelativeTimeFormat(state.lang, { numeric: 'auto' });
+    const min = Math.round((ts - Date.now()) / 60000);
+    if (Math.abs(min) < 60) return rtf.format(min, 'minute');
+    const h = Math.round(min / 60);
+    if (Math.abs(h) < 24) return rtf.format(h, 'hour');
+    return rtf.format(Math.round(h / 24), 'day');
+  }
+
+  async function fetchFeed(lang, cat) {
+    const feed = NEWS_FEEDS[lang][cat];
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    try {
+      // rss2json convertit le flux RSS en JSON et autorise l'appel depuis le navigateur (CORS)
+      const r = await fetch('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(feed.rss), { signal: ctrl.signal });
+      const d = await r.json();
+      if (d.status !== 'ok' || !Array.isArray(d.items)) throw new Error('feed');
+      const items = d.items.filter(i => isHttp(i.link) && i.title).slice(0, 6).map(i => {
+        const img = i.thumbnail || (i.enclosure && (i.enclosure.thumbnail || i.enclosure.link)) || '';
+        const date = Date.parse(String(i.pubDate).replace(' ', 'T') + 'Z');
+        return {
+          title: stripHtml(i.title),
+          link: i.link,
+          desc: stripHtml(i.description).slice(0, 140),
+          img: isHttp(img) ? img : '',
+          ts: isNaN(date) ? null : date
+        };
+      });
+      state.news[lang + '_' + cat] = { items, ts: Date.now() };
+      store.set('news', state.news);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function refreshNews() {
+    if (netLevel() !== 'good' || refreshNews.busy) return;
+    const lang = state.lang;
+    const stale = ['sport', 'politics'].filter(c => {
+      const d = state.news[lang + '_' + c];
+      return !d || Date.now() - d.ts > 15 * 60 * 1000;
+    });
+    if (!stale.length) return;
+    refreshNews.busy = true;
+    const res = await Promise.allSettled(stale.map(c => fetchFeed(lang, c)));
+    state.newsError = res.some(r => r.status === 'rejected');
+    refreshNews.busy = false;
+    renderNews();
+  }
+
+  function renderNews() {
+    $$('[data-news-cat]').forEach(b => {
+      const on = b.dataset.newsCat === state.newsCat;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+    });
+    const feeds = NEWS_FEEDS[state.lang];
+    const feed = feeds[state.newsCat];
+    const data = state.news[state.lang + '_' + state.newsCat];
+    const n = netLevel();
+    const body = $('#newsBody');
+    const siteLink = `<a class="news-site" href="${esc(feed.site)}" target="_blank" rel="noopener noreferrer">${esc(t('news_open_site', { s: feeds.src }))}</a>`;
+
+    if (!data || !data.items.length) {
+      const msg = n === 'good' && !state.newsError ? 'news_loading' : 'news_none';
+      body.innerHTML = `<p class="news-empty">${esc(t(msg))}</p>${n === 'good' ? siteLink : ''}`;
+      return;
+    }
+    const ph = state.newsCat === 'sport' ? '⚽' : '🏛️';
+    const list = data.items.map((it, i) => {
+      const saved = state.readLater.includes(it.link);
+      const thumb = n === 'good' && it.img
+        ? `<img class="news-img" src="${esc(it.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
+        : `<span class="news-img news-ph" aria-hidden="true">${ph}</span>`;
+      return `<li><a class="news-item${saved ? ' saved' : ''}" href="${esc(it.link)}" target="_blank" rel="noopener noreferrer" data-news="${i}">
+        ${thumb}
+        <span class="news-text">
+          <strong>${esc(it.title)}</strong>
+          <small>${esc(feeds.src)}${it.ts ? ' · ' + esc(timeAgo(it.ts)) : ''}${saved ? ' · <b>' + esc(t('news_later')) + '</b>' : ''}</small>
+        </span>
+        <span class="news-go" aria-hidden="true">↗</span>
+      </a></li>`;
+    }).join('');
+    const status = n === 'good' ? t('news_updated', { t: fmtTime(data.ts), s: feeds.src })
+      : n === 'weak' ? t('news_eco', { t: fmtTime(data.ts) })
+        : t('news_cached', { t: fmtTime(data.ts) });
+    body.innerHTML = `<ul class="news-list">${list}</ul><p class="data-status data-${n}">${esc(status)}</p>${n === 'good' ? siteLink : ''}`;
+  }
+
+  // Hors connexion : on ne peut pas ouvrir le lien → on le garde pour plus tard
+  function onNewsClick(e) {
+    const a = e.target.closest('.news-item');
+    if (!a) return;
+    const link = a.getAttribute('href');
+    if (netLevel() !== 'good') {
+      e.preventDefault();
+      if (!state.readLater.includes(link)) {
+        state.readLater.push(link);
+        store.set('readLater', state.readLater);
+      }
+      toastKey('news_saved', 'warn');
+      renderNews();
+    } else if (state.readLater.includes(link)) {
+      state.readLater = state.readLater.filter(l => l !== link);
+      store.set('readLater', state.readLater);
+      setTimeout(renderNews, 300);
+    }
+  }
+
   /* ---------- Badges ---------- */
   function addBadge(id) {
     if (state.badges.includes(id)) return;
@@ -387,41 +583,116 @@
   }
 
   /* ---------- Jeux ---------- */
-  const head = (title, right = '') => `
-    <div class="game-head">
-      <button class="link-btn" data-act="menu">${esc(t('back'))}</button>
-      <strong>${esc(title)}</strong><span class="game-score">${right}</span>
+  const GAMES = {
+    quiz: { ico: '🧠', meta: 'meta_quiz' },
+    words: { ico: '🗣️', meta: 'meta_words' },
+    hunt: { ico: '🔍', meta: 'meta_hunt' }
+  };
+  const chevron = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+
+  // Anneau de progression circulaire (SVG)
+  function ring(pct, label, size = 120) {
+    const r = 52, c = 2 * Math.PI * r;
+    return `<div class="ring" style="width:${size}px;height:${size}px">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="${r}" class="ring-bg"/>
+        <circle cx="60" cy="60" r="${r}" class="ring-fg" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - pct)}"/>
+      </svg><div class="ring-label">${label}</div></div>`;
+  }
+
+  // En-tête coloré d'un jeu en cours
+  function shell(id, title, right, progress) {
+    return `<div class="gs-head gt-${id}">
+      <button class="gs-back" data-act="menu" aria-label="${esc(t('back'))}">${chevron}</button>
+      <div class="gs-title"><span class="gs-ico" aria-hidden="true">${GAMES[id].ico}</span><strong>${esc(title)}</strong></div>
+      <span class="gs-chip">${right}</span>
+      ${progress || ''}
     </div>`;
-  const bar = pct => `<div class="progress"><div style="width:${pct}%"></div></div>`;
+  }
+
+  // Barre de progression segmentée : vert = juste, rouge = faux
+  function segments(n, history, current) {
+    return `<div class="segbar" aria-hidden="true">${Array.from({ length: n }, (_, i) => {
+      const cls = i < history.length ? (history[i] ? 'ok' : 'ko') : i === current ? 'cur' : '';
+      return `<span class="${cls}"></span>`;
+    }).join('')}</div>`;
+  }
+
+  function confetti() {
+    const colors = ['#ff7a45', '#ffc94d', '#0fa3b1', '#6d4aff', '#34d1bf', '#ff5c8a'];
+    return `<div class="confetti" aria-hidden="true">${Array.from({ length: 28 }, (_, i) =>
+      `<i style="left:${(i * 37) % 100}%;background:${colors[i % colors.length]};animation-delay:${(i % 7) * 0.08}s;--x:${((i * 53) % 60) - 30}px;--r:${(i * 97) % 360}deg"></i>`).join('')}</div>`;
+  }
+
+  function resultScreen(id, score, n, extra, replayAct) {
+    const pct = n ? score / n : 0;
+    const msg = pct >= 0.85 ? 'res_great' : pct >= 0.5 ? 'res_good' : 'res_try';
+    const trophy = pct >= 0.85 ? '🏆' : pct >= 0.5 ? '🥈' : '💪';
+    return shell(id, t('g_' + id), '') + `
+      <div class="gs-body result">
+        ${pct >= 0.5 ? confetti() : ''}
+        <div class="result-trophy" aria-hidden="true">${trophy}</div>
+        ${ring(pct, `<b>${score}</b><small>/ ${n}</small>`)}
+        <h3 class="result-msg">${esc(t(msg))}</h3>
+        ${extra || ''}
+        <div class="result-actions">
+          <button class="btn btn-primary" data-act="${replayAct}">${esc(t('replay'))}</button>
+          <button class="btn btn-ghost" data-act="menu">${esc(t('other_game'))}</button>
+        </div>
+      </div>`;
+  }
 
   function renderGame() {
     const area = $('#gameArea');
     const g = game;
-    area.className = 'game-area' + (g.screen === 'menu' ? '' : ' card');
+    area.className = 'game-area' + (g.screen === 'menu' ? '' : ' game-on');
+
+    /* ----- Menu ----- */
     if (g.screen === 'menu') {
-      area.innerHTML = `<div class="game-menu">
-        ${[['quiz', '🧠'], ['words', '🗣️'], ['hunt', '🔍']].map(([id, ico]) => `
-          <button class="game-card gt-${id}" data-act="open" data-game="${id}">
-            <span class="gc-ico" aria-hidden="true">${ico}</span>
-            <span class="gc-text"><strong>${esc(t('g_' + id))}</strong><small>${esc(t('g_' + id + '_d'))}</small></span>
-            <span class="gc-go" aria-hidden="true">›</span>
-          </button>`).join('')}
+      const bestQuiz = Math.max(state.best.quiz_kids || 0, state.best.quiz_all || 0);
+      const found = state.hunt.length;
+      const card = (id, big, foot) => `
+        <button class="gm-card gt-${id} ${big ? 'gm-big' : ''}" data-act="open" data-game="${id}">
+          <span class="gm-deco" aria-hidden="true"></span>
+          ${big ? `<span class="gm-flag">${esc(t('featured'))}</span>` : ''}
+          <span class="gm-ico" aria-hidden="true">${GAMES[id].ico}</span>
+          <span class="gm-text">
+            <strong>${esc(t('g_' + id))}</strong>
+            <small>${esc(t('g_' + id + '_d'))}</small>
+          </span>
+          <span class="gm-foot"><span class="gm-meta">${esc(t(GAMES[id].meta))}</span>${foot}</span>
+          ${big ? `<span class="gm-play">${esc(t('play'))} <span aria-hidden="true">▶</span></span>` : ''}
+        </button>`;
+      area.innerHTML = `<div class="gm-grid">
+        ${card('quiz', true, bestQuiz ? `<span class="gm-best">🏅 ${esc(t('best', { s: bestQuiz + '/8' }))}</span>` : '')}
+        ${card('words', false, state.best.words ? `<span class="gm-best">🏅 ${state.best.words}/10</span>` : '')}
+        ${card('hunt', false, `<span class="gm-best">${found}/${HUNT.length}</span>`)}
       </div>`;
-    } else if (g.screen === 'quizLevel') {
-      area.innerHTML = head(t('g_quiz')) + `<p class="center">${esc(t('choose_level'))}</p>
-        <div class="game-menu">
-          <button class="game-card" data-act="level" data-level="kids"><span><strong>${esc(t('level_kids'))}</strong><small>${esc(t('level_kids_d'))}</small></span></button>
-          <button class="game-card" data-act="level" data-level="all"><span><strong>${esc(t('level_all'))}</strong><small>${esc(t('level_all_d'))}</small></span></button>
+      return;
+    }
+
+    /* ----- Choix du niveau ----- */
+    if (g.screen === 'quizLevel') {
+      const lvl = (id, ico, best) => `
+        <button class="lvl-card lvl-${id}" data-act="level" data-level="${id}">
+          <span class="lvl-ico" aria-hidden="true">${ico}</span>
+          <span class="lvl-text"><strong>${esc(t('lvl_' + id))}</strong><small>${esc(t('lvl_' + id + '_d'))}</small></span>
+          <span class="lvl-tags"><span>${esc(t('lvl_' + id + '_age'))}</span><span>8 Q</span>${best ? `<span>🏅 ${best}/8</span>` : ''}</span>
+        </button>`;
+      area.innerHTML = shell('quiz', t('g_quiz'), '') + `
+        <div class="gs-body">
+          <h3 class="gs-prompt">${esc(t('choose_level'))}</h3>
+          <div class="lvl-grid">${lvl('kids', '🧒', state.best.quiz_kids)}${lvl('all', '🧑‍🎓', state.best.quiz_all)}</div>
         </div>`;
-    } else if (g.screen === 'quiz') {
+      return;
+    }
+
+    /* ----- Quiz ----- */
+    if (g.screen === 'quiz') {
       const n = g.qs.length;
       if (g.i >= n) {
-        const msg = g.score >= n - 1 ? 'res_great' : g.score >= n / 2 ? 'res_good' : 'res_try';
-        area.innerHTML = head(t('g_quiz')) + `
-          <div class="result"><div class="result-big">${g.score} / ${n}</div>
-          <div class="stars" aria-hidden="true">${'⭐'.repeat(Math.round((g.score / n) * 5)) || '💪'}</div>
-          <p>${esc(t(msg))}</p>
-          <button class="btn btn-primary" data-act="replayQuiz">${esc(t('replay'))}</button></div>`;
+        const extra = g.newRecord ? `<p class="record">${esc(t('new_record'))}</p>` : '';
+        area.innerHTML = resultScreen('quiz', g.score, n, extra, 'replayQuiz');
         return;
       }
       const cur = g.qs[g.i];
@@ -429,46 +700,84 @@
       const choices = cur.order.map((ai, k) => {
         let cls = '';
         if (answered) { if (ai === cur.q.c) cls = 'correct'; else if (ai === g.picked) cls = 'wrong'; }
-        return `<button class="choice ${cls}" data-act="answer" data-a="${ai}" ${answered ? 'disabled' : ''}><span class="choice-key" aria-hidden="true">${'ABCD'[k]}</span><span>${esc(L(cur.q.a[ai]))}</span></button>`;
+        const mark = cls === 'correct' ? '✓' : cls === 'wrong' ? '✕' : 'ABCD'[k];
+        return `<button class="choice ${cls}" data-act="answer" data-a="${ai}" ${answered ? 'disabled' : ''}>
+          <span class="choice-key" aria-hidden="true">${mark}</span><span class="choice-txt">${esc(L(cur.q.a[ai]))}</span></button>`;
       }).join('');
       let fb = '';
       if (answered) {
         const ok = g.picked === cur.q.c;
-        fb = `<div class="feedback ${ok ? 'ok' : 'ko'}" role="status"><strong>${esc(ok ? t('correct') : t('wrong', { a: L(cur.q.a[cur.q.c]) }))}</strong><span>💡 ${esc(L(cur.q.f))}</span></div>
-          <button class="btn btn-primary btn-block" data-act="nextQ">${esc(g.i < n - 1 ? t('next') : t('see_result'))}</button>`;
+        fb = `<div class="fb ${ok ? 'ok' : 'ko'}" role="status">
+            <div class="fb-head"><span class="fb-ico" aria-hidden="true">${ok ? '🎉' : '😅'}</span>
+              <strong>${esc(ok ? t('correct') : t('wrong', { a: L(cur.q.a[cur.q.c]) }))}</strong></div>
+            <div class="fb-fact"><span>${esc(t('did_you_know'))}</span>${esc(L(cur.q.f))}</div>
+          </div>
+          <button class="btn btn-primary btn-block btn-next" data-act="nextQ">${esc(g.i < n - 1 ? t('next') : t('see_result'))}</button>`;
       }
-      area.innerHTML = head(t('q_count', { i: g.i + 1, n }), esc(t('score', { s: g.score }))) + bar((g.i / n) * 100) +
-        `<h3 class="question">${esc(L(cur.q.q))}</h3><div class="choices">${choices}</div>${fb}`;
-    } else if (g.screen === 'words') {
+      area.innerHTML = shell('quiz', t('q_count', { i: g.i + 1, n }), `⭐ ${g.score}`, segments(n, g.history, g.i)) + `
+        <div class="gs-body">
+          <h3 class="q-text">${esc(L(cur.q.q))}</h3>
+          <div class="choices">${choices}</div>
+          ${fb}
+        </div>`;
+      return;
+    }
+
+    /* ----- Défi bilingue ----- */
+    if (g.screen === 'words') {
       if (g.round >= g.n) {
-        const msg = g.score >= g.n - 2 ? 'res_great' : g.score >= g.n / 2 ? 'res_good' : 'res_try';
-        area.innerHTML = head(t('g_words')) + `
-          <div class="result"><div class="result-big">${g.score} / ${g.n}</div>
-          <p>${esc(t(msg))}</p>
-          <button class="btn btn-primary" data-act="replayWords">${esc(t('replay'))}</button></div>`;
+        const extra = `<div class="result-stats">
+            <div><b>${g.score}</b><small>${esc(t('stat_correct'))}</small></div>
+            <div><b>🔥 ${g.bestStreak}</b><small>${esc(t('stat_streak'))}</small></div>
+          </div>${g.newRecord ? `<p class="record">${esc(t('new_record'))}</p>` : ''}`;
+        area.innerHTML = resultScreen('words', g.score, g.n, extra, 'replayWords');
         return;
       }
       const w = g.pool[g.round];
       const from = state.lang, to = state.lang === 'fr' ? 'en' : 'fr';
+      const flag = l => (l === 'fr' ? '🇫🇷' : '🇬🇧');
+      const answered = g.picked !== null;
       const opts = g.opts.map((o, i) => {
         let cls = '';
-        if (g.picked !== null) { if (o === w) cls = 'correct'; else if (i === g.picked) cls = 'wrong'; }
-        return `<button class="choice ${cls}" data-act="word" data-i="${i}" ${g.picked !== null ? 'disabled' : ''}>${esc(o[to])}</button>`;
+        if (answered) { if (o === w) cls = 'correct'; else if (i === g.picked) cls = 'wrong'; }
+        return `<button class="choice tile-choice ${cls}" data-act="word" data-i="${i}" ${answered ? 'disabled' : ''}>${esc(o[to])}</button>`;
       }).join('');
-      area.innerHTML = head(t('words_round', { i: g.round + 1, n: g.n }), esc(t('streak', { n: g.streak }))) + bar((g.round / g.n) * 100) +
-        `<p class="center muted">${esc(t('words_prompt'))}</p>
-         <div class="word-card"><span class="word-emoji" aria-hidden="true">${w.e}</span><span class="word">${esc(w[from])}</span></div>
-         <div class="choices grid2">${opts}</div>`;
-    } else if (g.screen === 'hunt') {
+      const state2 = answered ? (g.opts[g.picked] === w ? 'ok' : 'ko') : '';
+      area.innerHTML = shell('words', t('words_round', { i: g.round + 1, n: g.n }),
+        `<span class="${g.streak >= 3 ? 'hot' : ''}">🔥 ${g.streak}</span>`, segments(g.n, g.history, g.round)) + `
+        <div class="gs-body">
+          <div class="lang-route"><span>${flag(from)} ${from.toUpperCase()}</span><span aria-hidden="true">→</span><span>${flag(to)} ${to.toUpperCase()}</span></div>
+          <div class="flash ${state2}">
+            <span class="flash-emoji" aria-hidden="true">${w.e}</span>
+            <span class="flash-word">${esc(w[from])}</span>
+            <span class="flash-hint">${esc(t('words_prompt'))}</span>
+          </div>
+          <div class="choices grid2">${opts}</div>
+        </div>`;
+      return;
+    }
+
+    /* ----- Chasse au trésor ----- */
+    if (g.screen === 'hunt') {
       const found = state.hunt.length, total = HUNT.length;
-      area.innerHTML = head(t('g_hunt'), esc(t('hunt_progress', { n: found, t: total }))) + bar((found / total) * 100) +
-        `<p class="center muted">${esc(t('hunt_sub'))}</p>
-         <div class="hunt">${HUNT.map((h, i) => {
-          const on = state.hunt.includes(i);
-          return `<button class="hunt-item ${on ? 'on' : ''}" data-act="hunt" data-i="${i}" aria-pressed="${on}">
-            <span class="hunt-ico" aria-hidden="true">${on ? '✅' : h.e}</span><span>${esc(L(h.t))}</span></button>`;
-        }).join('')}</div>
-         <button class="btn btn-ghost btn-block" data-act="huntReset">${esc(t('hunt_reset'))}</button>`;
+      const done = found === total;
+      area.innerHTML = shell('hunt', t('g_hunt'), `${found}/${total}`) + `
+        <div class="gs-body">
+          ${done ? confetti() : ''}
+          <div class="hunt-top">
+            ${ring(found / total, `<b>${found}</b><small>/ ${total}</small>`, 84)}
+            <div><h3 class="gs-prompt left">${esc(done ? t('hunt_done_t') : t('hunt_title2'))}</h3>
+            <p class="muted small">${esc(done ? t('hunt_done_d') : t('hunt_sub'))}</p></div>
+          </div>
+          <div class="hunt">${HUNT.map((h, i) => {
+            const on = state.hunt.includes(i);
+            return `<button class="hunt-item ${on ? 'on' : ''}" data-act="hunt" data-i="${i}" aria-pressed="${on}">
+              <span class="hunt-ico" aria-hidden="true">${h.e}</span>
+              <span class="hunt-txt">${esc(L(h.t))}</span>
+              <span class="hunt-check" aria-hidden="true">✓</span></button>`;
+          }).join('')}</div>
+          <button class="btn btn-ghost btn-block" data-act="huntReset">${esc(t('hunt_reset'))}</button>
+        </div>`;
     }
   }
 
@@ -480,11 +789,11 @@
   }
   function startQuiz(level) {
     const qs = shuffle(QUIZ.filter(q => q.level === level)).slice(0, 8).map(q => ({ q, order: shuffle([0, 1, 2, 3]) }));
-    game = { screen: 'quiz', level, qs, i: 0, score: 0, picked: null };
+    game = { screen: 'quiz', level, qs, i: 0, score: 0, picked: null, history: [] };
     renderGame();
   }
   function startWords() {
-    game = { screen: 'words', round: 0, n: 10, score: 0, streak: 0, pool: shuffle(WORDS).slice(0, 10), picked: null };
+    game = { screen: 'words', round: 0, n: 10, score: 0, streak: 0, bestStreak: 0, history: [], pool: shuffle(WORDS).slice(0, 10), picked: null };
     makeWordOptions();
   }
   function makeWordOptions() {
@@ -492,6 +801,13 @@
     if (!w) return;
     game.opts = shuffle([w, ...shuffle(WORDS.filter(x => x !== w)).slice(0, 3)]);
     game.picked = null;
+  }
+  // Enregistre le record ; renvoie true si battu
+  function saveBest(key, score) {
+    if (score <= (state.best[key] || 0)) return false;
+    state.best[key] = score;
+    store.set('best', state.best);
+    return true;
   }
 
   function onGameClick(e) {
@@ -502,28 +818,38 @@
       case 'menu': game = { screen: 'menu' }; break;
       case 'open': openGame(btn.dataset.game); return;
       case 'level': startQuiz(btn.dataset.level); return;
-      case 'answer':
+      case 'answer': {
         if (g.picked !== null) return;
         g.picked = +btn.dataset.a;
-        if (g.picked === g.qs[g.i].q.c) g.score++;
+        const ok = g.picked === g.qs[g.i].q.c;
+        if (ok) g.score++;
+        g.history.push(ok);
         break;
+      }
       case 'nextQ':
         g.i++; g.picked = null;
-        if (g.i >= g.qs.length && g.score >= g.qs.length - 1) addBadge('quiz');
+        if (g.i >= g.qs.length) {
+          g.newRecord = saveBest('quiz_' + g.level, g.score);
+          if (g.score >= g.qs.length - 1) addBadge('quiz');
+        }
         break;
       case 'replayQuiz': startQuiz(g.level); return;
       case 'word': {
         if (g.picked !== null) return;
         g.picked = +btn.dataset.i;
         const ok = g.opts[g.picked] === g.pool[g.round];
-        if (ok) { g.score++; g.streak++; } else g.streak = 0;
+        if (ok) { g.score++; g.streak++; g.bestStreak = Math.max(g.bestStreak, g.streak); } else g.streak = 0;
+        g.history.push(ok);
         const round = g.round;
         setTimeout(() => {
           if (game !== g || g.round !== round) return;
           g.round++; makeWordOptions();
-          if (g.round >= g.n && g.score >= g.n - 2) addBadge('words');
+          if (g.round >= g.n) {
+            g.newRecord = saveBest('words', g.score);
+            if (g.score >= g.n - 2) addBadge('words');
+          }
           renderGame();
-        }, ok ? 700 : 1400);
+        }, ok ? 750 : 1500);
         break;
       }
       case 'replayWords': startWords(); break;
@@ -607,6 +933,7 @@
     renderJourney();
     renderTicket();
     renderWeather();
+    renderNews();
     renderGame();
     renderBadges();
     renderPostcards();
@@ -634,12 +961,11 @@
 
     $$('.tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
     $('#gameArea').addEventListener('click', onGameClick);
-    $('#postForm').addEventListener('submit', onPostSubmit);
-    $$('[data-sticker]').forEach(b => b.addEventListener('click', () => {
-      const ta = $('#postMsg');
-      if (ta.value.length + b.dataset.sticker.length <= 280) ta.value += b.dataset.sticker;
-      ta.focus();
+    $('#newsBody').addEventListener('click', onNewsClick);
+    $$('[data-news-cat]').forEach(b => b.addEventListener('click', () => {
+      state.newsCat = b.dataset.newsCat; store.set('newsCat', state.newsCat); renderNews();
     }));
+    $('#postForm').addEventListener('submit', onPostSubmit);
 
     // Convertisseur € ⇄ £
     const eur = $('#eur'), gbp = $('#gbp');
@@ -669,6 +995,7 @@
 
   function init() {
     $('#qr').innerHTML = buildQR('MM-4821');
+    loadLogo();
     restoreJourney();
     bind();
     showTab(store.get('tab', 'ticket'));

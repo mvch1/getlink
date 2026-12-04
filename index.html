@@ -48,9 +48,85 @@
       </button>
     </div>
 
-    <!-- Coupe illustrée de la Manche -->
+    <!-- Vue « en direct » : grand train aux couleurs SupNum, paysage qui défile -->
+    <div id="live" class="live" aria-hidden="true">
+      <div class="live-sky"></div>
+      <div class="live-hills"></div>
+      <div class="live-poles"></div>
+      <div class="live-ground"></div>
+      <svg class="live-train" viewBox="0 0 340 62">
+        <!-- voiture arrière -->
+        <g class="tr-car">
+          <rect class="tr-roof" x="12" y="10" width="88" height="5" rx="2.5"/>
+          <rect class="tr-body" x="6" y="14" width="100" height="34" rx="7"/>
+          <rect class="tr-win" x="15" y="20" width="13" height="11" rx="2.5"/>
+          <rect class="tr-win" x="33" y="20" width="13" height="11" rx="2.5"/>
+          <rect class="tr-door" x="51" y="19" width="10" height="25" rx="2"/>
+          <rect class="tr-win" x="66" y="20" width="13" height="11" rx="2.5"/>
+          <rect class="tr-win" x="84" y="20" width="13" height="11" rx="2.5"/>
+          <rect class="tr-stripe" x="6" y="35" width="100" height="4"/>
+          <rect class="tr-stripe2" x="6" y="40" width="100" height="1.4"/>
+          <rect class="tr-skirt" x="6" y="43" width="100" height="5" rx="2"/>
+        </g>
+        <rect class="tr-coupler" x="105" y="38" width="6" height="4" rx="1"/>
+        <!-- voiture centrale avec le logo SupNum -->
+        <g class="tr-car">
+          <rect class="tr-roof" x="116" y="10" width="88" height="5" rx="2.5"/>
+          <rect class="tr-body" x="110" y="14" width="100" height="34" rx="7"/>
+          <rect class="tr-win" x="116" y="20" width="9" height="11" rx="2.5"/>
+          <rect class="tr-win" x="195" y="20" width="9" height="11" rx="2.5"/>
+          <rect class="logo-plate" x="129" y="17.5" width="62" height="16" rx="4"/>
+          <g class="logo-flip">
+            <image class="logo-img" x="131" y="18.5" width="58" height="14" preserveAspectRatio="xMidYMid meet"/>
+            <text class="logo-txt" x="160" y="29" text-anchor="middle">SupNum</text>
+          </g>
+          <rect class="tr-stripe" x="110" y="35" width="100" height="4"/>
+          <rect class="tr-stripe2" x="110" y="40" width="100" height="1.4"/>
+          <rect class="tr-skirt" x="110" y="43" width="100" height="5" rx="2"/>
+        </g>
+        <rect class="tr-coupler" x="209" y="38" width="6" height="4" rx="1"/>
+        <!-- locomotive -->
+        <g class="tr-car">
+          <path class="tr-panto" d="M240 10 L250 3 L262 3 M250 3 L256 10"/>
+          <rect class="tr-roof" x="220" y="10" width="78" height="5" rx="2.5"/>
+          <path class="tr-body" d="M214 48 V21 Q214 14 221 14 H296 Q323 16 333 40 Q334 48 327 48 Z"/>
+          <path class="tr-glass" d="M298 18.5 Q316 19.5 326 34 H298 Z"/>
+          <rect class="tr-win" x="222" y="20" width="13" height="11" rx="2.5"/>
+          <rect class="tr-win" x="240" y="20" width="13" height="11" rx="2.5"/>
+          <rect class="tr-door" x="260" y="19" width="10" height="25" rx="2"/>
+          <path class="tr-stripe" d="M214 35 H330.5 L331.6 39 H214 Z"/>
+          <rect class="tr-stripe2" x="214" y="40" width="118" height="1.4"/>
+          <path class="tr-skirt" d="M214 43 H333 Q333.5 48 327 48 H216 Q214 48 214 46 Z"/>
+          <circle class="tr-lamp" cx="328.5" cy="42" r="2.2"/>
+          <text class="tr-num" x="283" y="30" text-anchor="middle">MM·01</text>
+        </g>
+        <!-- bogies + roues -->
+        <g class="tr-bogies">
+          <rect x="16" y="47" width="22" height="4" rx="2"/><rect x="74" y="47" width="22" height="4" rx="2"/>
+          <rect x="120" y="47" width="22" height="4" rx="2"/><rect x="178" y="47" width="22" height="4" rx="2"/>
+          <rect x="226" y="47" width="22" height="4" rx="2"/><rect x="292" y="47" width="22" height="4" rx="2"/>
+        </g>
+        <g class="tr-wheels">
+          <g class="wheel" transform="translate(21 54)"><circle r="4.6"/><path d="M-3 0H3M0 -3V3"/></g>
+          <g class="wheel" transform="translate(33 54)"><circle r="4.6"/><path d="M-3 0H3M0 -3V3"/></g>
+          <g class="wheel" transform="translate(79 54)"><circle r="4.6"/><path d="M-3 0H3M0 -3V3"/></g>
+          <g class="wheel" transform="translate(91 54)"><circle r="4.6"/><path d="M-3 0H3M0 -3V3"/></g>
+          <g class="wheel" transform="translate(125 54)"><circle r="4.6"/><path d="M-3 0H3M0 -3V3"/></g>
+          <g class="wheel" transform="translate(137 54)"><circle r="4.6"/><path d="M-3 0H3M0 -3V3"/></g>
+          <g class="wheel" transform="translate(183 54)"><circle r="4.6"/><path d="M-3 0H3M0 -3V3"/></g>
+          <g class="wheel" transform="translate(195 54)"><circle r="4.6"/><path d="M-3 0H3M0 -3V3"/></g>
+          <g class="wheel" transform="translate(231 54)"><circle r="4.6"/><path d="M-3 0H3M0 -3V3"/></g>
+          <g class="wheel" transform="translate(243 54)"><circle r="4.6"/><path d="M-3 0H3M0 -3V3"/></g>
+          <g class="wheel" transform="translate(297 54)"><circle r="4.6"/><path d="M-3 0H3M0 -3V3"/></g>
+          <g class="wheel" transform="translate(309 54)"><circle r="4.6"/><path d="M-3 0H3M0 -3V3"/></g>
+        </g>
+      </svg>
+      <span id="liveTag" class="live-tag"></span>
+    </div>
+
+    <!-- Carte en coupe de la Manche -->
     <div class="scene">
-      <svg viewBox="0 0 360 160" role="img" aria-labelledby="phaseLabel" preserveAspectRatio="xMidYMid meet">
+      <svg viewBox="0 0 360 164" role="img" aria-labelledby="phaseLabel" preserveAspectRatio="xMidYMid meet">
         <defs>
           <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" class="sky-top"/><stop offset="1" class="sky-bottom"/>
@@ -58,49 +134,99 @@
           <linearGradient id="gSea" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" class="sea-top"/><stop offset="1" class="sea-bottom"/>
           </linearGradient>
-          <radialGradient id="gGlow"><stop offset="0" stop-color="#ffd166" stop-opacity=".9"/><stop offset="1" stop-color="#ffd166" stop-opacity="0"/></radialGradient>
-          <clipPath id="clipScene"><rect width="360" height="160" rx="18"/></clipPath>
+          <radialGradient id="gSun"><stop offset="0" stop-color="#fff6c2"/><stop offset=".45" stop-color="#ffd166"/><stop offset="1" stop-color="#ffd166" stop-opacity="0"/></radialGradient>
+          <radialGradient id="gGlow"><stop offset="0" stop-color="#ffd166" stop-opacity=".95"/><stop offset="1" stop-color="#ffd166" stop-opacity="0"/></radialGradient>
+          <clipPath id="clipScene"><rect width="360" height="164" rx="18"/></clipPath>
         </defs>
         <g clip-path="url(#clipScene)">
-          <rect width="360" height="160" fill="url(#gSky)"/>
-          <!-- soleil / étoiles -->
-          <g class="sun"><circle cx="316" cy="26" r="11"/><circle cx="316" cy="26" r="18" opacity=".18"/></g>
-          <g class="stars"><circle cx="40" cy="18" r="1"/><circle cx="96" cy="34" r="1.2"/><circle cx="150" cy="14" r=".9"/><circle cx="214" cy="30" r="1.1"/><circle cx="262" cy="12" r="1"/><circle cx="300" cy="40" r=".8"/><circle cx="336" cy="22" r="1.2"/></g>
-          <g class="clouds"><ellipse cx="90" cy="30" rx="16" ry="5"/><ellipse cx="100" cy="27" rx="10" ry="6"/><ellipse cx="220" cy="20" rx="14" ry="4"/><ellipse cx="229" cy="17" rx="8" ry="5"/></g>
+          <rect width="360" height="164" fill="url(#gSky)"/>
+          <g class="sun"><circle cx="318" cy="24" r="22" fill="url(#gSun)"/><circle cx="318" cy="24" r="8" fill="#fff3b0"/></g>
+          <g class="stars"><circle cx="40" cy="16" r="1"/><circle cx="96" cy="32" r="1.2"/><circle cx="150" cy="12" r=".9"/><circle cx="214" cy="28" r="1.1"/><circle cx="262" cy="10" r="1"/><circle cx="300" cy="38" r=".8"/><circle cx="336" cy="20" r="1.2"/><circle cx="70" cy="44" r=".7"/><circle cx="188" cy="40" r=".8"/></g>
+          <g class="clouds">
+            <g class="cloud c1"><ellipse cx="80" cy="26" rx="17" ry="5"/><ellipse cx="90" cy="22" rx="10" ry="6.5"/><ellipse cx="74" cy="23" rx="7" ry="4.5"/></g>
+            <g class="cloud c2"><ellipse cx="220" cy="18" rx="14" ry="4"/><ellipse cx="228" cy="15" rx="8" ry="5"/></g>
+          </g>
+
+          <!-- collines au loin -->
+          <path class="hill" d="M0 62 Q18 48 38 56 T78 52 Q86 54 92 62Z"/>
+          <path class="hill" d="M268 62 Q284 50 304 56 T344 50 Q354 52 360 56 V62Z"/>
 
           <!-- mer -->
-          <rect x="0" y="66" width="360" height="94" fill="url(#gSea)"/>
-          <g class="waves"><path d="M-40 66 q10 -4 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 V72 H-40Z"/></g>
-          <text class="boat" x="178" y="64" font-size="15" text-anchor="middle">🚢</text>
-          <text class="fish f1" x="110" y="92" font-size="10">🐟</text>
-          <text class="fish f2" x="232" y="99" font-size="9">🐠</text>
-          <text class="sea-label" x="180" y="84" text-anchor="middle" data-i18n="sea_label"></text>
+          <rect x="0" y="64" width="360" height="100" fill="url(#gSea)"/>
+          <g class="waves w-back"><path d="M-40 66 q10 -3 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 V70 H-40Z"/></g>
+          <g class="waves"><path d="M-40 67 q10 -4 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 V72 H-40Z"/></g>
+          <text class="boat" x="182" y="64" font-size="14" text-anchor="middle">🚢</text>
+          <text class="fish f1" x="122" y="90" font-size="9">🐟</text>
+          <text class="fish f2" x="226" y="97" font-size="8">🐠</text>
+          <text class="sea-label" x="180" y="82" text-anchor="middle" data-i18n="sea_label"></text>
 
-          <!-- fond marin + couche de craie -->
-          <path class="seabed" d="M0 106 Q60 102 120 108 T240 106 T360 108 V160 H0Z"/>
-          <path class="chalk" d="M0 118 Q90 114 180 120 T360 118 V160 H0Z"/>
+          <!-- fond marin et couches géologiques -->
+          <path class="seabed" d="M0 104 Q90 99 180 106 T360 104 V164 H0Z"/>
+          <path class="chalk" d="M0 115 Q90 111 180 117 T360 115 V164 H0Z"/>
+          <path class="strata" d="M0 127 Q90 123 180 129 T360 127"/>
+          <path class="strata" d="M0 146 Q90 142 180 148 T360 146"/>
+
+          <!-- frontière sous la mer -->
+          <line class="border" x1="180" y1="70" x2="180" y2="162"/>
+          <text class="border-label" x="176" y="160" text-anchor="end">FR</text>
+          <text class="border-label" x="184" y="160">UK</text>
 
           <!-- terres : France (gauche), Angleterre (droite, falaises blanches) -->
-          <path class="land" d="M0 62 H44 Q56 62 60 74 L66 160 H0Z"/>
-          <path class="land" d="M360 62 H312 L304 66 L300 160 H360Z"/>
-          <path class="cliff" d="M312 62 L304 66 L300 98 L306 98 L310 70Z"/>
-          <path class="grass" d="M0 62 H44 Q50 62 54 65 H0Z"/>
-          <path class="grass" d="M360 62 H312 L310 64 H360Z"/>
+          <path class="land" d="M0 62 H86 Q94 62 98 74 L104 164 H0Z"/>
+          <path class="grass" d="M0 61 H86 Q92 61 95 66 H0Z"/>
+          <path class="land" d="M360 62 H276 L268 67 L264 164 H360Z"/>
+          <path class="cliff" d="M276 62 L268 67 L264 104 L271 104 L274 70Z"/>
+          <path class="grass" d="M360 61 H276 L274 64.5 H360Z"/>
+          <g class="tree"><rect x="44.4" y="53" width="1.2" height="8"/><circle cx="45" cy="52" r="4"/></g>
+          <g class="tree"><rect x="58.4" y="55" width="1.2" height="6"/><circle cx="59" cy="54" r="3.2"/></g>
+          <g class="tree"><rect x="300.4" y="54" width="1.2" height="7"/><circle cx="301" cy="53" r="3.6"/></g>
 
-          <!-- tunnel + voie -->
-          <path id="trackTube" class="tube" d="M14 60 L48 60 C 82 60, 92 136, 140 136 L220 136 C 268 136, 278 60, 312 60 L346 60"/>
-          <path id="trackPath" class="track" d="M14 60 L48 60 C 82 60, 92 136, 140 136 L220 136 C 268 136, 278 60, 312 60 L346 60"/>
-          <path id="trackDone" class="track-done" d="M14 60 L48 60 C 82 60, 92 136, 140 136 L220 136 C 268 136, 278 60, 312 60 L346 60"/>
+          <!-- terminaux -->
+          <g class="terminal"><rect x="2" y="47" width="22" height="13" rx="1.5"/><rect class="term-win" x="5" y="51" width="16" height="3" rx=".8"/><path class="term-roof" d="M0 47.5 L13 42 L26 47.5Z"/></g>
+          <g class="terminal"><rect x="336" y="47" width="22" height="13" rx="1.5"/><rect class="term-win" x="339" y="51" width="16" height="3" rx=".8"/><path class="term-roof" d="M334 47.5 L347 42 L360 47.5Z"/></g>
 
-          <!-- navette -->
-          <g id="shuttle" class="shuttle">
-            <circle class="headlight" cx="0" cy="-6" r="16" fill="url(#gGlow)"/>
-            <rect x="-15" y="-12" width="30" height="11" rx="4" class="sh-body"/>
-            <rect x="-11" y="-10" width="6" height="4" rx="1.2" class="sh-win"/>
-            <rect x="-3" y="-10" width="6" height="4" rx="1.2" class="sh-win"/>
-            <rect x="5" y="-10" width="6" height="4" rx="1.2" class="sh-win"/>
-            <rect x="-15" y="-4.5" width="30" height="1.6" class="sh-stripe"/>
+          <!-- tunnel et voie -->
+          <path class="tube" d="M10 60 L84 60 C 112 60, 118 134, 160 134 L200 134 C 242 134, 248 60, 276 60 L350 60"/>
+          <path class="lining" d="M10 60 L84 60 C 112 60, 118 134, 160 134 L200 134 C 242 134, 248 60, 276 60 L350 60"/>
+          <path class="sleepers" d="M10 60 L84 60 C 112 60, 118 134, 160 134 L200 134 C 242 134, 248 60, 276 60 L350 60"/>
+          <path id="trackPath" class="rail" d="M10 60 L84 60 C 112 60, 118 134, 160 134 L200 134 C 242 134, 248 60, 276 60 L350 60"/>
+          <path id="trackDone" class="track-done" d="M10 60 L84 60 C 112 60, 118 134, 160 134 L200 134 C 242 134, 248 60, 276 60 L350 60"/>
+
+          <!-- repères d'étapes (générés par le code) -->
+          <g id="markers"></g>
+
+          <!-- train : locomotive + 2 voitures (placés par le code) -->
+          <g id="train">
+            <g class="car" data-len="22">
+              <circle class="headlight" cx="13" cy="-4" r="14" fill="url(#gGlow)"/>
+              <path class="car-body" d="M-11 -1 V-8.6 Q-11 -10 -9.6 -10 H4 Q10.6 -10 11 -2.6 V-1 Z"/>
+              <path class="car-glass" d="M4.4 -9 Q9.2 -8.8 10 -4.6 H4.4 Z"/>
+              <rect class="car-win" x="-8.5" y="-8.2" width="3.4" height="2.8" rx=".7"/>
+              <rect class="car-win" x="-3.6" y="-8.2" width="3.4" height="2.8" rx=".7"/>
+              <rect class="car-stripe" x="-11" y="-4.2" width="21.6" height="1.3"/>
+              <circle class="car-wheel" cx="-6.5" cy="-.4" r="1.3"/><circle class="car-wheel" cx="6" cy="-.4" r="1.3"/>
+            </g>
+            <g class="car" data-len="20">
+              <rect class="car-body" x="-10" y="-10" width="20" height="9" rx="1.6"/>
+              <rect class="car-plate" x="-6.5" y="-9" width="13" height="4.2" rx=".8"/>
+              <text class="car-logo" x="0" y="-6" text-anchor="middle">SupNum</text>
+              <rect class="car-stripe" x="-10" y="-4.2" width="20" height="1.3"/>
+              <circle class="car-wheel" cx="-6" cy="-.4" r="1.3"/><circle class="car-wheel" cx="6" cy="-.4" r="1.3"/>
+            </g>
+            <g class="car" data-len="20">
+              <rect class="car-body" x="-10" y="-10" width="20" height="9" rx="1.6"/>
+              <rect class="car-win" x="-8" y="-8.2" width="3.4" height="2.8" rx=".7"/>
+              <rect class="car-win" x="-3.2" y="-8.2" width="3.4" height="2.8" rx=".7"/>
+              <rect class="car-win" x="1.6" y="-8.2" width="3.4" height="2.8" rx=".7"/>
+              <rect class="car-win" x="6.4" y="-8.2" width="1.8" height="2.8" rx=".7"/>
+              <rect class="car-stripe" x="-10" y="-4.2" width="20" height="1.3"/>
+              <circle class="car-wheel" cx="-6" cy="-.4" r="1.3"/><circle class="car-wheel" cx="6" cy="-.4" r="1.3"/>
+            </g>
           </g>
+
+          <!-- portails du tunnel (devant le train) -->
+          <path class="portal" d="M84 66 V57.5 a7 7 0 0 1 14 0 V66"/>
+          <path class="portal" d="M262 66 V57.5 a7 7 0 0 1 14 0 V66"/>
         </g>
       </svg>
       <div class="scene-cities"><span>🇫🇷 Calais</span><span>Folkestone 🇬🇧</span></div>
@@ -171,6 +297,17 @@
 
     <!-- ============ Infos ============ -->
     <section id="panel-info" class="panel" role="tabpanel" hidden>
+      <div class="section-head">
+        <h2 class="section-title" data-i18n="news_title"></h2>
+        <div class="seg" role="group">
+          <button type="button" data-news-cat="sport" data-i18n="news_sport"></button>
+          <button type="button" data-news-cat="politics" data-i18n="news_politics"></button>
+        </div>
+      </div>
+      <article class="card news">
+        <div id="newsBody" aria-live="polite"></div>
+      </article>
+
       <h2 class="section-title" data-i18n="remind_title"></h2>
       <div class="tiles">
         <div class="tile"><span class="tile-ico" aria-hidden="true">🚗</span><p data-i18n="r_left"></p></div>
@@ -232,15 +369,6 @@
           <label class="field"><span data-i18n="post_msg"></span>
             <textarea id="postMsg" rows="3" maxlength="280" required data-i18n-ph="post_ph_msg"></textarea>
           </label>
-          <div class="stickers" aria-label="Stickers">
-            <button type="button" data-sticker="🚆">🚆</button>
-            <button type="button" data-sticker="🌊">🌊</button>
-            <button type="button" data-sticker="🐟">🐟</button>
-            <button type="button" data-sticker="🇫🇷">🇫🇷</button>
-            <button type="button" data-sticker="🇬🇧">🇬🇧</button>
-            <button type="button" data-sticker="❤️">❤️</button>
-            <button type="button" data-sticker="😎">😎</button>
-          </div>
           <button class="btn btn-primary btn-block" type="submit" data-i18n="post_send"></button>
         </form>
       </article>
@@ -248,6 +376,11 @@
       <ul id="postList" class="post-list"></ul>
     </section>
   </main>
+
+  <footer class="credit">
+    <span data-i18n="made_by"></span>
+    <span class="credit-logo"><img class="logo-html" alt="SupNum" hidden><b class="logo-txt-html">SupNum</b></span>
+  </footer>
 </div>
 
 <!-- ============ Barre d'onglets ============ -->

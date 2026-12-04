@@ -1,0 +1,8 @@
+Placez ici le logo SupNum sous le nom : supnum.png
+(formats acceptés : supnum.png, supnum.svg, supnum.jpg, supnum.webp)
+
+Il apparaîtra automatiquement :
+- sur la voiture centrale du train (vue « en direct »),
+- en bas de la page (« Projet réalisé par les étudiants de SupNum »).
+
+Conseil : un logo horizontal sur fond transparent ou blanc rend le mieux.

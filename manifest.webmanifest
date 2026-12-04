@@ -1,0 +1,14 @@
+{
+  "name": "Mission Manche",
+  "short_name": "Mission Manche",
+  "description": "Le compagnon de traversée qui fonctionne même sans réseau.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef3f9",
+  "theme_color": "#12355b",
+  "lang": "fr",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b2545">
+  <meta name="description" content="Mission Manche : le compagnon de traversée qui fonctionne même sans réseau.">
+  <title>Mission Manche</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/i18n.js" defer></script>
+  <script src="js/data.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ En-tête ============ -->
+  <header class="topbar">
+    <div class="brand">
+      <img src="icon.svg" alt="" class="brand-mark" width="36" height="36">
+      <div class="brand-text">
+        <strong data-i18n="appName">Mission Manche</strong>
+        <small data-i18n="tagline"></small>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span id="netPill" class="net-chip" role="status"></span>
+      <div class="seg seg-lang" role="group" aria-label="Langue / Language">
+        <button type="button" data-lang="fr">FR</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="netBar" class="net-banner" role="status" hidden></div>
+
+  <!-- ============ Traversée ============ -->
+  <section class="hero" aria-labelledby="phaseLabel">
+    <div class="hero-head">
+      <div>
+        <p id="routeLine" class="eyebrow"></p>
+        <h1 id="phaseLabel" class="phase"></h1>
+      </div>
+      <button id="resetBtn" class="icon-btn" type="button" aria-label="Restart">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg>
+      </button>
+    </div>
+
+    <!-- Coupe illustrée de la Manche -->
+    <div class="scene">
+      <svg viewBox="0 0 360 160" role="img" aria-labelledby="phaseLabel" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" class="sky-top"/><stop offset="1" class="sky-bottom"/>
+          </linearGradient>
+          <linearGradient id="gSea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" class="sea-top"/><stop offset="1" class="sea-bottom"/>
+          </linearGradient>
+          <radialGradient id="gGlow"><stop offset="0" stop-color="#ffd166" stop-opacity=".9"/><stop offset="1" stop-color="#ffd166" stop-opacity="0"/></radialGradient>
+          <clipPath id="clipScene"><rect width="360" height="160" rx="18"/></clipPath>
+        </defs>
+        <g clip-path="url(#clipScene)">
+          <rect width="360" height="160" fill="url(#gSky)"/>
+          <!-- soleil / étoiles -->
+          <g class="sun"><circle cx="316" cy="26" r="11"/><circle cx="316" cy="26" r="18" opacity=".18"/></g>
+          <g class="stars"><circle cx="40" cy="18" r="1"/><circle cx="96" cy="34" r="1.2"/><circle cx="150" cy="14" r=".9"/><circle cx="214" cy="30" r="1.1"/><circle cx="262" cy="12" r="1"/><circle cx="300" cy="40" r=".8"/><circle cx="336" cy="22" r="1.2"/></g>
+          <g class="clouds"><ellipse cx="90" cy="30" rx="16" ry="5"/><ellipse cx="100" cy="27" rx="10" ry="6"/><ellipse cx="220" cy="20" rx="14" ry="4"/><ellipse cx="229" cy="17" rx="8" ry="5"/></g>
+
+          <!-- mer -->
+          <rect x="0" y="66" width="360" height="94" fill="url(#gSea)"/>
+          <g class="waves"><path d="M-40 66 q10 -4 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 V72 H-40Z"/></g>
+          <text class="boat" x="178" y="64" font-size="15" text-anchor="middle">🚢</text>
+          <text class="fish f1" x="110" y="92" font-size="10">🐟</text>
+          <text class="fish f2" x="232" y="99" font-size="9">🐠</text>
+          <text class="sea-label" x="180" y="84" text-anchor="middle" data-i18n="sea_label"></text>
+
+          <!-- fond marin + couche de craie -->
+          <path class="seabed" d="M0 106 Q60 102 120 108 T240 106 T360 108 V160 H0Z"/>
+          <path class="chalk" d="M0 118 Q90 114 180 120 T360 118 V160 H0Z"/>
+
+          <!-- terres : France (gauche), Angleterre (droite, falaises blanches) -->
+          <path class="land" d="M0 62 H44 Q56 62 60 74 L66 160 H0Z"/>
+          <path class="land" d="M360 62 H312 L304 66 L300 160 H360Z"/>
+          <path class="cliff" d="M312 62 L304 66 L300 98 L306 98 L310 70Z"/>
+          <path class="grass" d="M0 62 H44 Q50 62 54 65 H0Z"/>
+          <path class="grass" d="M360 62 H312 L310 64 H360Z"/>
+
+          <!-- tunnel + voie -->
+          <path id="trackTube" class="tube" d="M14 60 L48 60 C 82 60, 92 136, 140 136 L220 136 C 268 136, 278 60, 312 60 L346 60"/>
+          <path id="trackPath" class="track" d="M14 60 L48 60 C 82 60, 92 136, 140 136 L220 136 C 268 136, 278 60, 312 60 L346 60"/>
+          <path id="trackDone" class="track-done" d="M14 60 L48 60 C 82 60, 92 136, 140 136 L220 136 C 268 136, 278 60, 312 60 L346 60"/>
+
+          <!-- navette -->
+          <g id="shuttle" class="shuttle">
+            <circle class="headlight" cx="0" cy="-6" r="16" fill="url(#gGlow)"/>
+            <rect x="-15" y="-12" width="30" height="11" rx="4" class="sh-body"/>
+            <rect x="-11" y="-10" width="6" height="4" rx="1.2" class="sh-win"/>
+            <rect x="-3" y="-10" width="6" height="4" rx="1.2" class="sh-win"/>
+            <rect x="5" y="-10" width="6" height="4" rx="1.2" class="sh-win"/>
+            <rect x="-15" y="-4.5" width="30" height="1.6" class="sh-stripe"/>
+          </g>
+        </g>
+      </svg>
+      <div class="scene-cities"><span>🇫🇷 Calais</span><span>Folkestone 🇬🇧</span></div>
+    </div>
+
+    <!-- Indicateurs -->
+    <div class="stats">
+      <div class="stat"><span class="stat-label" data-i18n="stat_left"></span><strong id="statLeft" class="stat-value"></strong></div>
+      <div class="stat"><span class="stat-label" data-i18n="stat_depth"></span><strong id="statDepth" class="stat-value"></strong></div>
+      <div class="stat"><span class="stat-label" data-i18n="stat_progress"></span><strong id="statProg" class="stat-value"></strong></div>
+    </div>
+
+    <p id="fact" class="fact" hidden></p>
+
+    <button id="playBtn" class="btn btn-primary btn-lg" type="button"></button>
+
+    <div class="settings">
+      <div class="setting">
+        <span class="setting-label" data-i18n="route"></span>
+        <div class="seg" role="group">
+          <button type="button" data-dir="out" aria-label="Calais → Folkestone">🇫🇷 → 🇬🇧</button>
+          <button type="button" data-dir="back" aria-label="Folkestone → Calais">🇬🇧 → 🇫🇷</button>
+        </div>
+      </div>
+      <div class="setting">
+        <span class="setting-label" data-i18n="lbl_speed"></span>
+        <div class="seg" role="group">
+          <button type="button" data-speed="demo" data-i18n="sp_demo"></button>
+          <button type="button" data-speed="fast" data-i18n="sp_fast"></button>
+          <button type="button" data-speed="real" data-i18n="sp_real"></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <!-- ============ Billet ============ -->
+    <section id="panel-ticket" class="panel" role="tabpanel">
+      <h2 class="section-title" data-i18n="ticket_title"></h2>
+      <article class="pass">
+        <div class="pass-top">
+          <div class="pass-brand"><span aria-hidden="true">🚆</span> <span data-i18n="appName"></span></div>
+          <span class="tag tag-ok" data-i18n="ticket_offline"></span>
+        </div>
+        <div class="pass-route">
+          <div class="pass-end"><span class="pass-code" id="tkFromCode"></span><span class="pass-city" id="tkFrom"></span><span class="pass-time" id="tkDep"></span></div>
+          <div class="pass-mid" aria-hidden="true"><span class="pass-line"></span><span class="pass-dur">35 min</span></div>
+          <div class="pass-end right"><span class="pass-code" id="tkToCode"></span><span class="pass-city" id="tkTo"></span><span class="pass-time" id="tkArr"></span></div>
+        </div>
+        <div class="pass-cut" aria-hidden="true"></div>
+        <div class="pass-bottom">
+          <dl class="pass-grid">
+            <div><dt data-i18n="booking"></dt><dd>MM-4821</dd></div>
+            <div><dt data-i18n="lane"></dt><dd>7</dd></div>
+            <div><dt data-i18n="plate"></dt><dd>AB-123-CD</dd></div>
+            <div><dt data-i18n="passengers"></dt><dd data-i18n="passengers_short"></dd></div>
+          </dl>
+          <div id="qr" class="qr" role="img" aria-label="QR code"></div>
+        </div>
+        <p class="pass-note" data-i18n="ticket_demo"></p>
+      </article>
+
+      <h2 class="section-title"><span data-i18n="weather_title"></span> <span id="weatherCity"></span></h2>
+      <article class="card weather">
+        <div id="weatherBody" aria-live="polite"></div>
+      </article>
+    </section>
+
+    <!-- ============ Infos ============ -->
+    <section id="panel-info" class="panel" role="tabpanel" hidden>
+      <h2 class="section-title" data-i18n="remind_title"></h2>
+      <div class="tiles">
+        <div class="tile"><span class="tile-ico" aria-hidden="true">🚗</span><p data-i18n="r_left"></p></div>
+        <div class="tile"><span class="tile-ico" aria-hidden="true">🕐</span><p data-i18n="r_time"></p></div>
+        <div class="tile"><span class="tile-ico" aria-hidden="true">🔌</span><p data-i18n="r_plug"></p></div>
+        <div class="tile"><span class="tile-ico" aria-hidden="true">📏</span><p data-i18n="r_speed"></p></div>
+      </div>
+
+      <h2 class="section-title" data-i18n="conv_title"></h2>
+      <article class="card">
+        <div class="conv">
+          <label class="conv-field"><span data-i18n="conv_eur"></span><div class="conv-input"><b>€</b><input id="eur" inputmode="decimal" autocomplete="off" value="20"></div></label>
+          <span class="conv-eq" aria-hidden="true">⇄</span>
+          <label class="conv-field"><span data-i18n="conv_gbp"></span><div class="conv-input"><b>£</b><input id="gbp" inputmode="decimal" autocomplete="off"></div></label>
+        </div>
+        <p id="convNote" class="hint"></p>
+      </article>
+
+      <h2 class="section-title" data-i18n="board_title"></h2>
+      <article class="card">
+        <ul class="steps">
+          <li data-i18n="b1"></li>
+          <li data-i18n="b2"></li>
+          <li data-i18n="b3"></li>
+          <li data-i18n="b4"></li>
+        </ul>
+      </article>
+
+      <h2 class="section-title" data-i18n="safety_title"></h2>
+      <article class="card card-alert">
+        <p data-i18n="s1"></p>
+        <div class="sos">
+          <a href="tel:112" class="sos-btn"><b>112</b><span>🇫🇷 / 🇪🇺</span></a>
+          <a href="tel:999" class="sos-btn"><b>999</b><span>🇬🇧</span></a>
+        </div>
+      </article>
+    </section>
+
+    <!-- ============ Jeux ============ -->
+    <section id="panel-games" class="panel" role="tabpanel" hidden>
+      <h2 class="section-title" data-i18n="games_title"></h2>
+      <p class="section-sub" data-i18n="games_sub"></p>
+      <div id="gameArea"></div>
+
+      <h2 class="section-title" data-i18n="badges_title"></h2>
+      <p class="section-sub" data-i18n="badges_hint"></p>
+      <div id="badges" class="badges"></div>
+    </section>
+
+    <!-- ============ Carte postale ============ -->
+    <section id="panel-post" class="panel" role="tabpanel" hidden>
+      <h2 class="section-title" data-i18n="post_title"></h2>
+      <p class="section-sub" data-i18n="post_sub"></p>
+      <article class="card postcard-editor">
+        <form id="postForm" class="post-form">
+          <label class="field"><span data-i18n="post_to"></span>
+            <input id="postTo" maxlength="40" autocomplete="off" data-i18n-ph="post_ph_to">
+          </label>
+          <label class="field"><span data-i18n="post_msg"></span>
+            <textarea id="postMsg" rows="3" maxlength="280" required data-i18n-ph="post_ph_msg"></textarea>
+          </label>
+          <div class="stickers" aria-label="Stickers">
+            <button type="button" data-sticker="🚆">🚆</button>
+            <button type="button" data-sticker="🌊">🌊</button>
+            <button type="button" data-sticker="🐟">🐟</button>
+            <button type="button" data-sticker="🇫🇷">🇫🇷</button>
+            <button type="button" data-sticker="🇬🇧">🇬🇧</button>
+            <button type="button" data-sticker="❤️">❤️</button>
+            <button type="button" data-sticker="😎">😎</button>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit" data-i18n="post_send"></button>
+        </form>
+      </article>
+      <h2 class="section-title" data-i18n="post_list"></h2>
+      <ul id="postList" class="post-list"></ul>
+    </section>
+  </main>
+</div>
+
+<!-- ============ Barre d'onglets ============ -->
+<nav class="tabbar" role="tablist">
+  <button class="tab" role="tab" data-tab="ticket">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1.5a2.5 2.5 0 0 0 0 5V16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1.5a2.5 2.5 0 0 0 0-5z"/><path d="M14.5 6.5v11" stroke-dasharray="1.6 2"/></svg>
+    <span data-i18n="tab_ticket"></span>
+  </button>
+  <button class="tab" role="tab" data-tab="info">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m14.8 9.2-1.9 4.7-3.7 1 1.9-4.7z"/></svg>
+    <span data-i18n="tab_info"></span>
+  </button>
+  <button class="tab" role="tab" data-tab="games">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.1"/><circle cx="15" cy="9" r="1.1"/><circle cx="12" cy="12" r="1.1"/><circle cx="9" cy="15" r="1.1"/><circle cx="15" cy="15" r="1.1"/></svg>
+    <span data-i18n="tab_games"></span>
+  </button>
+  <button class="tab" role="tab" data-tab="post">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="m4.5 7.5 7.5 5.5 7.5-5.5"/></svg>
+    <span data-i18n="tab_post"></span>
+    <span id="postCount" class="count" hidden></span>
+  </button>
+</nav>
+
+<!-- Messages d'événements -->
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<!-- Pause en famille -->
+<div id="pauseModal" class="sheet" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" hidden>
+  <div class="sheet-box">
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <div class="sheet-emoji" aria-hidden="true">🎲</div>
+    <h2 id="pauseTitle" data-i18n="pause_title"></h2>
+    <p class="section-sub" data-i18n="pause_sub"></p>
+    <div class="sheet-games">
+      <button class="game-tile gt-quiz" type="button" data-game="quiz"><span class="gt-ico" aria-hidden="true">🧠</span><span data-i18n="g_quiz"></span></button>
+      <button class="game-tile gt-words" type="button" data-game="words"><span class="gt-ico" aria-hidden="true">🗣️</span><span data-i18n="g_words"></span></button>
+      <button class="game-tile gt-hunt" type="button" data-game="hunt"><span class="gt-ico" aria-hidden="true">🔍</span><span data-i18n="g_hunt"></span></button>
+    </div>
+    <button class="btn btn-ghost btn-block" type="button" data-close data-i18n="later"></button>
+  </div>
+</div>
+</body>
+</html>
